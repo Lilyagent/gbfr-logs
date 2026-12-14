@@ -1,0 +1,36 @@
+name: kw-build
+on:
+  push:
+    branches: [kw-build]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Rust toolchain
+        shell: bash
+        run: rustup toolchain install
+      - name: Disable updater (no signing key, avoid upstream downgrade prompts)
+        shell: pwsh
+        run: |
+          $p='src-tauri/tauri.conf.json'
+          $j=Get-Content $p -Raw | ConvertFrom-Json
+          $j.tauri.updater.active=$false
+          $j.tauri.bundle.targets=@('msi')
+          $j | ConvertTo-Json -Depth 50 | Set-Content $p -Encoding utf8
+      - run: npm ci
+      - run: cargo build --release --package hook
+      - shell: bash
+        run: cp target/release/hook.dll src-tauri/hook.dll
+      - run: npx tauri build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gbfr-logs-msi
+          path: |
+            target/release/bundle/msi/*.msi
+            src-tauri/target/release/bundle/msi/*.msi
+            target/release/hook.dll
