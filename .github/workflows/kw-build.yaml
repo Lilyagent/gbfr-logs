@@ -34,3 +34,4 @@ jobs:
             target/release/bundle/msi/*.msi
             src-tauri/target/release/bundle/msi/*.msi
             target/release/hook.dll
+# trigger
